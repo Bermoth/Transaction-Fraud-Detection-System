@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 import pandas as pd
@@ -20,20 +19,23 @@ def main():
 
     df = pd.read_csv(RAW_FILE)
 
+    # Verifying that the necessary columns are present
     required = {"Time", "Amount", "Class"}
     if not required.issubset(df.columns):
         raise ValueError("Dataset does not have the expected columns.")
 
+    # Verifying that the target column does not contain missing values
     if df["Class"].isna().any():
         raise ValueError("The target column contains missing values.")
 
-    # Remove exact duplicate rows to reduce data leakage risk.
+    # Remove exact duplicate rows to reduce data leakage risk
     df = df.drop_duplicates().reset_index(drop=True)
 
+    # Splitting the dataset into features and target
     X = df.drop(columns="Class")
     y = df["Class"].astype("int8")
 
-    # 70% training, 15% validation, 15% testing.
+    # 70% training, 15% validation, 15% testing
     X_train, X_temp, y_train, y_temp = train_test_split(
         X,
         y,
@@ -50,6 +52,7 @@ def main():
         stratify=y_temp,
     )
 
+    # Saving the splits to parquet files
     splits = {
         "X_train": X_train,
         "X_val": X_val,

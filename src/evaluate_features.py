@@ -1,4 +1,3 @@
-
 from pathlib import Path
 import json
 
@@ -6,7 +5,7 @@ import joblib
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from sklearn.linear_model import LogisticRegression
+from sklearn.linear_model import LogisticRegression  # Reference model for comparison
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import (
@@ -45,7 +44,7 @@ def find_best_threshold(y_true, probabilities):
 def main():
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
-    # Load training, validation, and test splits.
+    # Load training, validation, and test splits
     X_train = pd.read_parquet(DATA_DIR / "X_train.parquet")
     X_val = pd.read_parquet(DATA_DIR / "X_val.parquet")
     X_test = pd.read_parquet(DATA_DIR / "X_test.parquet")
@@ -62,13 +61,13 @@ def main():
         DATA_DIR / "y_test.parquet"
     ).iloc[:, 0]
 
-    # Load the already-trained XGBoost model and its validation threshold.
+    # Load the already-trained XGBoost model and its validation threshold
     xgb_model = joblib.load(MODEL_DIR / "xgboost_model.pkl")
     xgb_threshold = float(
         joblib.load(MODEL_DIR / "threshold.pkl")
     )
 
-    # Create the Logistic Regression baseline.
+    # Create the Logistic Regression baseline
     lr_model = make_pipeline(
         StandardScaler(),
         LogisticRegression(
@@ -81,7 +80,7 @@ def main():
     print("Training Logistic Regression baseline...")
     lr_model.fit(X_train, y_train)
 
-    # Select Logistic Regression's threshold using validation data only.
+    # Select Logistic Regression's threshold using validation data only
     lr_val_probabilities = lr_model.predict_proba(X_val)[:, 1]
     lr_threshold = find_best_threshold(
         y_val, lr_val_probabilities
@@ -90,7 +89,7 @@ def main():
     print(f"XGBoost validation threshold: {xgb_threshold:.4f}")
     print(f"Logistic Regression validation threshold: {lr_threshold:.4f}")
 
-    # Evaluate both models on the same held-out test set.
+    # Evaluate both models on the same held-out test set
     models = {
         "XGBoost": (xgb_model, xgb_threshold),
         "Logistic Regression": (lr_model, lr_threshold),
@@ -122,6 +121,7 @@ def main():
             ),
         })
 
+    # Save the comparison results to CSV and JSON files   
     comparison = pd.DataFrame(rows)
     comparison.to_csv(
         RESULTS_DIR / "model_comparison.csv", index=False
@@ -134,21 +134,17 @@ def main():
     ) as file:
         json.dump(rows, file, indent=4)
 
+    
     print("\n=== Model Comparison on Test Set ===")
     print(comparison.round(4).to_string(index=False))
 
-    # Save XGBoost feature importance.
+    # Save XGBoost feature importance
     importance = pd.DataFrame({
         "feature": X_train.columns,
         "importance": xgb_model.feature_importances_,
     }).sort_values("importance", ascending=False)
 
-    importance.to_csv(
-        RESULTS_DIR / "feature_importance.csv",
-        index=False,
-    )
-
-    # Plot the 15 most important features.
+    # Plot the 15 most important features
     top_features = importance.head(15).sort_values(
         "importance", ascending=True
     )
